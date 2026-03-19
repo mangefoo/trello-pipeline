@@ -1,0 +1,9 @@
+pick_task:
+  description: >
+    1. Get all the cards from the TODO-list (list_id: 69839ad328b1da2d0e4d8430)
+    2. Pick the first card
+    3. Move it to INPROGRESS (list_id: 69839ad9f59c31386053fa07)
+    4. Return the card's complete description
+  expected_output: >
+    Task description ready fori implementation
+  agent: project_manager
