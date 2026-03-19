@@ -1,15 +1,18 @@
 #!/usr/bin/env python
-from random import randint
-
 from pydantic import BaseModel
 
 from crewai.flow import Flow, listen, start
 
-from trello_pipeline.crews.development_crew import DevelopmentCrew
+from trello_pipeline.crews.developer_crew import DeveloperCrew
+from trello_pipeline.tools.trello_tools import GetCardsFromListTool, MoveCardTool, GetCardDetailsTool
+
+TODO_LIST_ID = "69839ad328b1da2d0e4d8430"
+INPROGRESS_LIST_ID = "69839ad9f59c31386053fa07"
 
 
 class DevelopmentState(BaseModel):
     description: str = ""
+    has_card: bool = False
 
 
 class DevelopmentFlow(Flow[DevelopmentState]):
@@ -21,18 +24,51 @@ class DevelopmentFlow(Flow[DevelopmentState]):
     @listen(start)
     def pick_card(self):
         print("Picking card")
+
+        cards = GetCardsFromListTool()._run(list_id=TODO_LIST_ID)
+        if cards == "Inga kort i listan.":
+            print("No cards in TODO, skipping")
+            return
+
+        first_card_id = cards.split("[")[1].split("]")[0]
+        MoveCardTool()._run(card_id=first_card_id, target_list_id=INPROGRESS_LIST_ID)
+        details = GetCardDetailsTool()._run(card_id=first_card_id)
+
+        self.state.description = details
+        self.state.has_card = True
+        print("Card picked:", details)
+
+    @listen(pick_card)
+    def develop_code(self):
+        if not self.state.has_card:
+            print("No card to develop, skipping")
+            return
+
+        print("Developing code")
         result = (
-            DevelopmentCrew()
+            DeveloperCrew()
             .crew()
-            .kickoff()
+            .kickoff(inputs={"task_description": self.state.description})
         )
 
-        print("Flow done", result.raw)
+        print("Development done", result.raw)
 
 
 def kickoff():
-    poem_flow = DevelopmentFlow()
-    poem_flow.kickoff()
+    DevelopmentFlow().kickoff()
+
+
+def serve(interval: int = 60):
+    """Poll Trello for new cards and run the flow continuously."""
+    import time
+
+    print(f"Trello pipeline running (polling every {interval}s). Ctrl+C to stop.")
+    while True:
+        try:
+            DevelopmentFlow().kickoff()
+        except Exception as e:
+            print(f"Flow error: {e}")
+        time.sleep(interval)
 
 
 def plot():

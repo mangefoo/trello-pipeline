@@ -1,0 +1,14 @@
+implement_task:
+  description: >
+    Implement the following task using the claude_code tool:
+
+    {task_description}
+
+    Use the claude_code tool with a detailed prompt that instructs Claude Code to:
+    1. Read existing code in the repository to understand the codebase
+    2. Implement the required changes
+    3. Write tests for the new code
+    4. Run the tests and fix any failures
+  expected_output: >
+    A summary of all changes made, files created or modified, and test results
+  agent: developer
